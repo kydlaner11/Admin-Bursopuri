@@ -11,6 +11,7 @@ const patch = (path, body) => Api.patch(`${BASE}${path}`, body).then((r) => r.da
 export const financeApi = {
   dashboard: (params) => get("/dashboard", params),
 
+  brands: () => get("/brands"),
   channels: () => get("/channels"),
 
   accounts: () => get("/accounts"),

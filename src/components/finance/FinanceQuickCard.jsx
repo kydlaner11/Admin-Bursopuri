@@ -86,9 +86,9 @@ const FinanceQuickCard = () => {
       <div className='card-body p-16 p-md-24'>
         <div className='d-flex align-items-center mb-12'>
           <h6 className='fw-semibold mb-0 me-auto'>Keuangan</h6>
-          <span className='text-secondary-light text-sm me-12'>
+          {/* <span className='text-secondary-light text-sm me-12'>
             {dayName(today)}, {fmtDate(today)}
-          </span>
+          </span> */}
           <Link href='/finance' className='text-sm fw-semibold' style={{ color: BRAND }}>
             Laporan lengkap →
           </Link>
@@ -126,10 +126,10 @@ const FinanceQuickCard = () => {
 
             <div className='row g-2 mb-12'>
               <div className='col-6 col-md-3'>
-                <Stat label='Omzet hari ini' value={rupiah(dt?.todayGrossSales ?? 0)} />
+                <Stat label='Diterima hari ini' value={rupiah(dt?.todayNetReceived ?? 0)} />
               </div>
               <div className='col-6 col-md-3'>
-                <Stat label='Omzet bulan ini' value={rupiah(data.sales.total.grossSales)} />
+                <Stat label='Diterima bulan ini' value={rupiah(data.sales.total.netReceived)} />
               </div>
               <div className='col-6 col-md-3'>
                 <Stat label='Pengeluaran usaha (bulan ini)' value={rupiah(data.expenses.business.total)} />
@@ -143,7 +143,7 @@ const FinanceQuickCard = () => {
               <div>
                 <div className='d-flex flex-wrap justify-content-between text-sm mb-4'>
                   <span>
-                    Target harian <b>{rupiah(dt.breakEvenRevenuePerDay)}</b>
+                    Target diterima harian <b>{rupiah(dt.breakEvenNetPerDay)}</b>
                     <span className='text-secondary-light'> (asumsi margin {Math.round(dt.assumedMarginRate * 100)}%)</span>
                   </span>
                   <b style={{ color: dt.status === "AMAN" ? "#16a34a" : "#dc2626" }}>

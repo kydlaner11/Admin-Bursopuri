@@ -76,7 +76,7 @@ const FinanceDashboardLayer = () => {
   const chart = useMemo(() => {
     const trend = sales?.trend || [];
     return {
-      series: [{ name: "Omzet kotor", data: trend.map((t) => Number(t.grossSales)) }],
+      series: [{ name: "Uang diterima", data: trend.map((t) => Number(t.netReceived)) }],
       options: {
         chart: { toolbar: { show: false }, fontFamily: "inherit" },
         colors: [BRAND],
@@ -92,7 +92,7 @@ const FinanceDashboardLayer = () => {
 
   const channelRows = (sales?.byChannel || []).map((c) => ({
     ...c,
-    share: Number(total?.grossSales) > 0 ? (Number(c.grossSales) / Number(total.grossSales)) * 100 : 0,
+    share: Number(total?.netReceived) > 0 ? (Number(c.netReceived) / Number(total.netReceived)) * 100 : 0,
   }));
 
   const channelColumns = [
@@ -105,11 +105,15 @@ const FinanceDashboardLayer = () => {
         </span>
       ),
     },
-    { title: "Omzet", dataIndex: "grossSales", align: "right", render: rupiah },
-    { title: "Komisi", dataIndex: "platformFee", align: "right", render: rupiah },
-    { title: "Diterima", dataIndex: "netReceivable", align: "right", render: rupiah },
+    { title: "Diterima", dataIndex: "netReceived", align: "right", render: (v) => <b>{rupiah(v)}</b> },
+    { title: "Omzet kotor", dataIndex: "grossSales", align: "right", render: (v, r) => (<>{rupiah(v)}{r.grossEstimated && <span className='text-secondary-light'> (est.)</span>}</>) },
+    { title: "Komisi", dataIndex: "platformFee", align: "right", render: (v, r) => (<>{rupiah(v)}{r.grossEstimated && <span className='text-secondary-light'> (est.)</span>}</>) },
+    {
+      title: "Komisi nyata", dataIndex: "observedCommission", align: "right",
+      render: (v) => (v ? `${(Number(v.rate) * 100).toFixed(1)}% (${v.days} hari)` : "-"),
+    },
     { title: "Order", dataIndex: "orderCount", align: "right", render: num },
-    { title: "Rata² order", dataIndex: "averageOrderValue", align: "right", render: (v) => (v ? rupiah(v) : "-") },
+    { title: "Diterima/order", dataIndex: "averageNetPerOrder", align: "right", render: (v) => (v ? rupiah(v) : "-") },
     { title: "Porsi", dataIndex: "share", align: "right", render: (v) => `${v.toFixed(0)}%` },
   ];
 
@@ -148,10 +152,15 @@ const FinanceDashboardLayer = () => {
         <>
           <div className='row g-3 mb-16'>
             <div className='col-6 col-lg-4 col-xxl-2'>
-              <StatCard icon='mdi:cash-multiple' title='Omzet kotor' value={rupiah(total.grossSales)} sub={`${num(total.orderCount)} order · ${sales.daysWithData} hari terekap`} />
+              <StatCard icon='mdi:cash-check' title='Uang diterima' value={rupiah(total.netReceived)} sub={`${num(total.orderCount)} order · ${sales.daysWithData} hari terekap`} />
             </div>
             <div className='col-6 col-lg-4 col-xxl-2'>
-              <StatCard icon='mdi:cash-check' title='Diterima' value={rupiah(total.netReceivable)} sub={`Komisi ${rupiah(total.platformFee)}`} />
+              <StatCard
+                icon='mdi:cash-multiple'
+                title={`Omzet kotor${total.grossEstimated ? " (estimasi)" : ""}`}
+                value={rupiah(total.grossSales)}
+                sub={`Komisi${total.grossEstimated ? " (est.)" : ""} ${rupiah(total.platformFee)}`}
+              />
             </div>
             <div className='col-6 col-lg-4 col-xxl-2'>
               <StatCard icon='mdi:cart-arrow-up' title='Pengeluaran usaha' value={rupiah(bizExpense)} tone='neg' />
@@ -188,15 +197,15 @@ const FinanceDashboardLayer = () => {
                   </div>
                   {dt ? (
                     <>
-                      <div className='text-secondary-light text-sm'>Omzet kotor hari ini</div>
-                      <div className='fw-bold mb-8' style={{ fontSize: 24 }}>{rupiah(dt.todayGrossSales)}</div>
+                      <div className='text-secondary-light text-sm'>Uang diterima hari ini</div>
+                      <div className='fw-bold mb-8' style={{ fontSize: 24 }}>{rupiah(dt.todayNetReceived)}</div>
                       <Progress
                         percent={Math.min(100, Number(dt.progressPercent))}
                         status={dt.status === "AMAN" ? "success" : "active"}
                         format={() => `${dt.progressPercent}%`}
                       />
                       <div className='mt-8'>
-                        Titik impas harian: <b>{rupiah(dt.breakEvenRevenuePerDay)}</b>
+                        Target uang diterima harian: <b>{rupiah(dt.breakEvenNetPerDay)}</b>
                       </div>
                       <div className='text-secondary-light text-sm'>
                         Untuk menutup kewajiban {rupiah(dt.requiredProfitPerDay)} per hari pada margin {Math.round(dt.assumedMarginRate * 100)}%.
@@ -219,7 +228,7 @@ const FinanceDashboardLayer = () => {
             <div className='col-12 col-xl-7'>
               <div className='card radius-12 border shadow-sm h-100'>
                 <div className='card-body p-16 p-md-24'>
-                  <h6 className='fw-semibold mb-12'>Tren Omzet Harian</h6>
+                  <h6 className='fw-semibold mb-12'>Tren Uang Diterima Harian</h6>
                   {hasSales ? (
                     <ReactApexChart options={chart.options} series={chart.series} type='bar' height={300} />
                   ) : (
@@ -236,9 +245,12 @@ const FinanceDashboardLayer = () => {
             <div className='card-body p-16 p-md-24'>
               <h6 className='fw-semibold mb-12'>Per Kanal</h6>
               <Table size='small' rowKey='code' pagination={false} columns={channelColumns} dataSource={channelRows} scroll={{ x: 640 }} locale={{ emptyText: "Belum ada data" }} />
-              {sales.averageGrossPerDay && (
-                <div className='text-secondary-light text-sm mt-8'>Rata-rata omzet per hari terekap: {rupiah(sales.averageGrossPerDay)}</div>
+              {sales.averageNetPerDay && (
+                <div className='text-secondary-light text-sm mt-8'>Rata-rata uang diterima per hari terekap: {rupiah(sales.averageNetPerDay)}</div>
               )}
+              <div className='text-secondary-light text-sm mt-4'>
+                Semua angka di halaman ini adalah gabungan semua brand. "(est.)" = perkiraan dari komisi default kanal. "Komisi nyata" muncul dari hari yang omzet kotornya kamu isi, dan dipakai untuk menilai markup harga tiap platform.
+              </div>
             </div>
           </div>
 

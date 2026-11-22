@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 const Api = axios.create({
-  baseURL: 'http://localhost:3002/',
+  baseURL: 'https://back-bursopuri.vercel.app/',
   headers: {
     'Content-Type': 'application/json',
   },
